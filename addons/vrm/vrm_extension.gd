@@ -960,13 +960,12 @@ func _import_post(gstate: GLTFState, node: Node) -> Error:
 	var vrm_meta: Resource = _create_meta(root_node, animplayer, vrm_extension, gstate, skeleton, humanBones, human_bone_to_idx, pose_diffs)
 	root_node.set("vrm_meta", vrm_meta)
 
-	if vrm_extension.has("secondaryAnimation") and (vrm_extension["secondaryAnimation"].get("colliderGroups", []).size() > 0 or vrm_extension["secondaryAnimation"].get("boneGroups", []).size() > 0):
-		var secondary_node: Node = root_node.get_node("secondary")
-		if secondary_node == null:
-			secondary_node = Node3D.new()
-			root_node.add_child(secondary_node, true)
-			secondary_node.set_owner(root_node)
-			secondary_node.set_name("secondary")
+	var secondary_node := root_node.get_node_or_null("secondary")
+	if secondary_node == null:
+		secondary_node = Node3D.new()
+		root_node.add_child(secondary_node, true)
+		secondary_node.set_owner(root_node)
+		secondary_node.set_name("secondary")
 
-		_parse_secondary_node(secondary_node, vrm_extension, gstate, pose_diffs, is_vrm_0)
+	_parse_secondary_node(secondary_node, vrm_extension, gstate, pose_diffs, is_vrm_0)
 	return OK
