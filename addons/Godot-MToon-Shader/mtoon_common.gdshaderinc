@@ -50,8 +50,9 @@ uniform sampler2D _ReceiveShadowTexture : hint_default_white;
 uniform float _ReceiveShadowRate = 1.0; // "Receive Shadow"
 uniform sampler2D _ShadingGradeTexture : hint_default_white;
 uniform float _ShadingGradeRate = 1.0; // "Shading Grade"
-uniform float _ShadeShift : hint_range(-1.0, 1.0) = 0.0;
-uniform float _ShadeToony : hint_range(0.0, 1.0) = 0.9;
+// Valid VRM 1.0 factors can map outside the original MToon 0.x ranges.
+uniform float _ShadeShift : hint_range(-2.0, 1.0) = 0.0;
+uniform float _ShadeToony : hint_range(-1.0, 1.0) = 0.9;
 uniform float _LightColorAttenuation : hint_range(0.0, 1.0) = 0.0;
 uniform float _IndirectLightIntensity : hint_range(0.0, 1.0) = 0.1;
 uniform sampler2D _RimTexture : source_color, hint_default_white;

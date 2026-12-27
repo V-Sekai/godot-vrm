@@ -91,7 +91,9 @@ const single_line_after_properties = {
 }
 
 const mins = {
-	"_ShadeShift": -1.0,
+	# VRM 1.0 conversion can require values outside the MToon 0.x range.
+	"_ShadeShift": -2.0,
+	"_ShadeToony": -1.0,
 	"_OutlineWidth": 0.01,
 	"_OutlineScaledMaxDistance": 1.0,
 	"_UvAnimScrollX": -100.0,
@@ -274,6 +276,10 @@ func _parse_property(object_: Object, type, path: String, hint, hint_text: Strin
 				property_editor = ScaleOffsetInspector.new(tooltip, reserve)
 			else:
 				property_editor = SpinInspector.new(tooltip, mins.get(param, 0.0), maxes.get(param, 1.0), steps.get(param, 0.001))
+				if param == "_ShadeShift" or param == "_ShadeToony":
+					# VRM 1.0 shadingShiftFactor is not bounded by the schema.
+					property_editor.x_input.allow_lesser = true
+					property_editor.x_input.allow_greater = true
 			property_editor.edited_object = object
 			property_name_to_editor[param] = property_editor
 			var path_arr = PackedStringArray(["shader_parameter/" + param])
@@ -547,6 +553,8 @@ class SpinInspector:
 		add_focusable(x_input)
 
 	func _value_changed(value: float) -> void:
+		if updating:
+			return
 		emit_changed(get_edited_property(), x_input.value)
 		set_outline_prop(get_edited_property(), x_input.value)
 

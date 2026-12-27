@@ -211,8 +211,17 @@ func _export_mtoon_properties(standard: StandardMaterial3D, mat_props: Dictionar
 	vrm_mat_props["matcapFactor"] = _to_gltf_color(new_mat.get_shader_parameter("_MatcapColor"))
 	vrm_mat_props["outlineColorFactor"] = _to_gltf_color(new_mat.get_shader_parameter("_OutlineColor"))
 
-	vrm_mat_props["shadingToonyFactor"] = new_mat.get_shader_parameter("_ShadeToony")
-	vrm_mat_props["shadingShiftFactor"] = new_mat.get_shader_parameter("_ShadeShift")
+	var shade_min = new_mat.get_shader_parameter("_ShadeShift")
+	var shade_toony = new_mat.get_shader_parameter("_ShadeToony")
+	# Unset shader parameters use the shader's legacy defaults.
+	if shade_min == null:
+		shade_min = 0.0
+	if shade_toony == null:
+		shade_toony = 0.9
+	var shade_max: float = lerpf(1.0, shade_min, shade_toony)
+	# MToon 1.0 uses a symmetric lighting interval around -shadingShiftFactor.
+	vrm_mat_props["shadingToonyFactor"] = clampf(1.0 - (shade_max - shade_min) * 0.5, 0.0, 1.0)
+	vrm_mat_props["shadingShiftFactor"] = -(shade_max + shade_min) * 0.5
 	if vrm_mat_props.has("shadingShiftTexture"):
 		vrm_mat_props["shadingShiftTexture"]["scale"] = new_mat.get_shader_parameter("_ShadingGradeRate")
 	vrm_mat_props["giEqualizationFactor"] = 1.0 - new_mat.get_shader_parameter("_IndirectLightIntensity")
@@ -429,8 +438,15 @@ func _process_vrm_material(orig_mat: Material, gltf_images: Array[Texture2D], gl
 	_assign_property(new_mat, "_AlphaCutoutEnable", 1.0 if alpha_mode == "MASK" else 0.0)
 	_assign_property(new_mat, "_BumpScale", mat_props.get("normalTexture", {}).get("scale", 1.0))
 	_assign_property(new_mat, "_Cutoff", mat_props.get("alphaCutoff", 0.5))
-	_assign_property(new_mat, "_ShadeToony", vrm_mat_props.get("shadingToonyFactor", 0.9))
-	_assign_property(new_mat, "_ShadeShift", vrm_mat_props.get("shadingShiftFactor", 0.0))
+	# Match MToon 1.0 lighting thresholds in the MToon 0.x shader (issue #156).
+	var shading_shift: float = vrm_mat_props.get("shadingShiftFactor", 0.0)
+	var shading_toony: float = vrm_mat_props.get("shadingToonyFactor", 0.9)
+	var shade_min: float = -1.0 + shading_toony - shading_shift
+	var shade_max: float = 1.0 - shading_toony - shading_shift
+	# At shade_min == 1, every legacy toony value yields the same maximum.
+	var shade_toony: float = 0.0 if shade_min == 1.0 else (1.0 - shade_max) / (1.0 - shade_min)
+	_assign_property(new_mat, "_ShadeToony", shade_toony)
+	_assign_property(new_mat, "_ShadeShift", shade_min)
 	_assign_property(new_mat, "_ShadingGradeRate", vrm_mat_props.get("shadingShiftTexture", {}).get("scale", 1.0))
 	_assign_property(new_mat, "_ReceiveShadowRate", 1.0)  # 0 disables directional light shadows. no longer supported?
 	_assign_property(new_mat, "_LightColorAttenuation", 0.0)  # not useful
