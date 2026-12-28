@@ -37,6 +37,8 @@ const float isOutline = 0.0;
 const bool CALCULATE_LIGHTING_IN_FRAGMENT = true;
 
 
+uniform sampler2D _OverlayTexture : source_color, hint_default_transparent;
+uniform float _OverlayAlpha : hint_range(0,1) = 1.0;
 uniform float _AlphaCutoutEnable : hint_range(0,1,1) = 0.0;
 uniform float _Cutoff : hint_range(0,1) = 0.5;
 uniform vec4 _Color : source_color = vec4(1.0,1.0,1.0,1.0); // "Lit Texture + Alpha"
@@ -225,6 +227,10 @@ void fragment() {
 
 	// main tex
 	vec4 mainTex = texture(_MainTex, mainUv);
+	// overlay
+	vec4 overlay = texture(_OverlayTexture, mainUv);
+	float overlayAlpha = overlay.a * _OverlayAlpha;
+	mainTex.rgb = mix(mainTex.rgb, overlay.rgb, overlayAlpha);
 	// alpha
 	float alpha = _Color.a * mainTex.a;
 	 // Albedo color
